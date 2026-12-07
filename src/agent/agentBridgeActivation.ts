@@ -16,7 +16,7 @@ export async function activateAgentBridge(
   context: vscode.ExtensionContext,
   workspaceFolder?: string | readonly string[],
 ): Promise<AgentBridge | undefined> {
-  if (!vscode.workspace.getConfiguration('1cMetadataTree').get<boolean>('agentBridge.enabled', true)) {
+  if (!vscode.workspace.getConfiguration('1cMetadataTree').get<boolean>('agentBridge.enabled', false)) {
     Logger.info('AgentBridge: disabled by configuration');
     return undefined;
   }

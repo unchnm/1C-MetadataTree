@@ -40,32 +40,37 @@ suite('activateAgentBridge', () => {
     resetVscodeTestState();
   });
 
-  test('disabled bridge does not start a server or create discovery files in any workspace folder', async () => {
-    vscodeTestState.workspaceConfig['agentBridge.enabled'] = false;
-    const ctx = makeContext();
-    const folders = [path.join(tmpDir, 'disabled-a'), path.join(tmpDir, 'disabled-b')];
-    const originalStart = AgentBridge.prototype.start;
-    let startCalled = false;
-    AgentBridge.prototype.start = async function () {
-      startCalled = true;
-      return { port: 1, token: 'test' };
-    };
-    try {
-      const bridge = await activateAgentBridge(ctx as unknown as import('vscode').ExtensionContext, folders);
-      assert.strictEqual(bridge, undefined);
-      assert.strictEqual(startCalled, false);
-      assert.strictEqual(ctx.subscriptions.length, 0);
-      assert.deepStrictEqual(vscodeTestState.warningLog, []);
-      for (const folder of folders) {
-        assert.strictEqual(fs.existsSync(path.join(folder, '.vscode')), false);
+  for (const enabled of [undefined, false]) {
+    test(`bridge with enabled=${String(enabled)} does not start or create discovery files`, async () => {
+      if (enabled !== undefined) {
+        vscodeTestState.workspaceConfig['agentBridge.enabled'] = enabled;
       }
-    } finally {
-      AgentBridge.prototype.start = originalStart;
-    }
-  });
+      const ctx = makeContext();
+      const folders = [path.join(tmpDir, 'disabled-a'), path.join(tmpDir, 'disabled-b')];
+      const originalStart = AgentBridge.prototype.start;
+      let startCalled = false;
+      AgentBridge.prototype.start = async function () {
+        startCalled = true;
+        return { port: 1, token: 'test' };
+      };
+      try {
+        const bridge = await activateAgentBridge(ctx as unknown as import('vscode').ExtensionContext, folders);
+        assert.strictEqual(bridge, undefined);
+        assert.strictEqual(startCalled, false);
+        assert.strictEqual(ctx.subscriptions.length, 0);
+        assert.deepStrictEqual(vscodeTestState.warningLog, []);
+        for (const folder of folders) {
+          assert.strictEqual(fs.existsSync(path.join(folder, '.vscode')), false);
+        }
+      } finally {
+        AgentBridge.prototype.start = originalStart;
+      }
+    });
+  }
 
   // ─── Case 1: С workspaceFolder ──────────────────────────────────────────────
   test('возвращает AgentBridge и добавляет dispose в subscriptions когда workspaceFolder задан', async () => {
+    vscodeTestState.workspaceConfig['agentBridge.enabled'] = true;
     const ctx = makeContext();
 
     const bridge = await activateAgentBridge(ctx as unknown as import('vscode').ExtensionContext, tmpDir);
@@ -85,6 +90,7 @@ suite('activateAgentBridge', () => {
 
   // ─── Case 2: Без workspaceFolder ────────────────────────────────────────────
   test('возвращает undefined и не трогает subscriptions если workspaceFolder отсутствует', async () => {
+    vscodeTestState.workspaceConfig['agentBridge.enabled'] = true;
     const ctx = makeContext();
 
     const result = await activateAgentBridge(ctx as unknown as import('vscode').ExtensionContext, undefined);
@@ -95,6 +101,7 @@ suite('activateAgentBridge', () => {
 
   // ─── Case 3: start() reject → showWarningMessage ────────────────────────────
   test('при ошибке start() показывает showWarningMessage и не пробрасывает ошибку', async () => {
+    vscodeTestState.workspaceConfig['agentBridge.enabled'] = true;
     const ctx = makeContext();
 
     // Передаём невалидный путь чтобы вызвать ошибку при записи bridge file.
@@ -126,6 +133,7 @@ suite('activateAgentBridge', () => {
 
   // ─── Case 4: dispose вызывает bridge.stop() ──────────────────────────────────
   test('dispose из subscriptions вызывает bridge.stop()', async () => {
+    vscodeTestState.workspaceConfig['agentBridge.enabled'] = true;
     const ctx = makeContext();
 
     const bridge = await activateAgentBridge(ctx as unknown as import('vscode').ExtensionContext, tmpDir);
@@ -162,6 +170,7 @@ suite('activateAgentBridge', () => {
     };
 
     try {
+      vscodeTestState.workspaceConfig['agentBridge.enabled'] = true;
       const ctx = makeContext();
       const bridge = await activateAgentBridge(ctx as unknown as import('vscode').ExtensionContext, tmpDir);
       assert.ok(bridge, 'bridge должен быть создан');
