@@ -1,5 +1,8 @@
 export const coreSuiteFiles: string[] = [
   'suite/metadataNavigationHost.test.js',
+  // 1C-MetadataTree: begin metadata icon coverage
+  'suite/forkTreeIconColors.test.js',
+  // 1C-MetadataTree: end metadata icon coverage
   'suite/openMetadataModule.test.js',
   'suite/metadataSearchView.test.js',
   'suite/metadataCopyCommands.test.js',
