@@ -63,6 +63,7 @@ export async function loadTreeFromCache(
     }
     // 1C-MetadataTree: end rebuild caches saved before the name was parsed
 
+    // 1C-MetadataTree: begin validate the Designer or EDT descriptor
     // Validate cache freshness by checking the configuration descriptor mtime.
     // Only the descriptor needs to be checked: the cache stores the structural tree
     // (type folders + element names only). Individual element details (attributes,
@@ -96,6 +97,8 @@ export async function loadTreeFromCache(
       Logger.debug('Cache invalidated: configuration descriptor not accessible');
       return null;
     }
+
+    // 1C-MetadataTree: end validate the Designer or EDT descriptor
 
     const root = deserializeTree(entry.tree);
 
@@ -150,7 +153,8 @@ export async function saveTreeToCache(
     await fs.promises.mkdir(dir, { recursive: true });
     const filePath = getCacheFilePath(globalStoragePath, configPath);
     
-    // Get Configuration.xml mtime for cache validation
+    // 1C-MetadataTree: begin capture the descriptor fingerprint before saving
+    // Get the configuration descriptor fingerprint for cache validation.
     let timestamp: number | undefined;
     let fileSize: number | undefined;
     let contentHash: string | undefined;
@@ -186,6 +190,8 @@ export async function saveTreeToCache(
       }
     }
     
+    // 1C-MetadataTree: end capture the descriptor fingerprint before saving
+
     const entry: CacheEntry = { 
       configPath, 
       tree: serializeTree(root),
