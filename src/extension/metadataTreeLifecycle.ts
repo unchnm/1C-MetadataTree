@@ -19,6 +19,10 @@ import {
   ReloadOrchestratorHandlers,
 } from '../reload/reloadOrchestrator';
 
+// 1C-MetadataTree: begin configuration name reader
+import { readConfigurationRootName } from './configurationRootName';
+// 1C-MetadataTree: end configuration name reader
+
 function getWorkspaceRelativePath(workspaceFolderPath: string, configRootPath: string): string {
   const rel = path.relative(workspaceFolderPath, configRootPath);
   const normalized = rel ? path.normalize(rel).replace(/\\/g, '/') : '.';
@@ -226,9 +230,11 @@ export function createMetadataTreeLifecycle(state: MetadataTreeLifecycleRuntimeV
       configurable: false,
       writable: false,
     });
-    rootNode.name = relativePath && relativePath !== '.'
+    // 1C-MetadataTree: begin configuration root label
+    rootNode.name = await readConfigurationRootName(rootNode.filePath) ?? (relativePath && relativePath !== '.'
       ? `Configuration (~/${relativePath})`
-      : 'Configuration';
+      : 'Configuration');
+    // 1C-MetadataTree: end configuration root label
     return { rootNode, context };
   }
 
