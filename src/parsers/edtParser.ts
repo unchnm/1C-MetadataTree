@@ -4,6 +4,9 @@ import * as path from 'path';
 import { TreeNode, MetadataType } from '../models/treeNode';
 import { Logger } from '../utils/logger';
 import { XmlParser } from './xmlParser';
+// 1C-MetadataTree: begin configuration name extraction
+import { extractConfigurationRootName } from './configurationRootName';
+// 1C-MetadataTree: end configuration name extraction
 import { MetadataTypeMapper } from '../utils/metadataTypeMapper';
 import { convertStringBooleans } from '../utils/xmlPropertyUtils';
 import {
@@ -142,6 +145,9 @@ export class EdtParser {
       const { contentHash, xmlString } = await readConfigurationFileAndHash(configMdoPath);
       rootNode.properties.contentHash = contentHash;
       const configXml = XmlParser.parseString(xmlString);
+      // 1C-MetadataTree: begin cache the parsed configuration name
+      rootNode.properties.configurationName = extractConfigurationRootName(configXml);
+      // 1C-MetadataTree: end cache the parsed configuration name
 
 
       rootNode.properties.bslLanguage = resolveEdtBslLanguage(configXml);

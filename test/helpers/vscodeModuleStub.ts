@@ -91,9 +91,15 @@ const Uri = {
   },
 };
 
-class ThemeIcon {
+// 1C-MetadataTree: begin theme color support
+class ThemeColor {
   constructor(public readonly id: string) {}
 }
+
+class ThemeIcon {
+  constructor(public readonly id: string, public readonly color?: ThemeColor) {}
+}
+// 1C-MetadataTree: end theme color support
 
 class Position {
   constructor(
@@ -1239,6 +1245,9 @@ export const vscodeStub = {
   FileSystemError,
   CancellationError,
   ThemeIcon,
+  // 1C-MetadataTree: begin theme color export
+  ThemeColor,
+  // 1C-MetadataTree: end theme color export
   EventEmitter: VSCodeEventEmitter,
   ExtensionMode,
   ViewColumn,

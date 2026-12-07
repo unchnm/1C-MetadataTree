@@ -1,5 +1,8 @@
 export const coreSuiteFiles: string[] = [
   'suite/metadataNavigationHost.test.js',
+  // 1C-MetadataTree: begin metadata icon coverage
+  'suite/forkTreeIconColors.test.js',
+  // 1C-MetadataTree: end metadata icon coverage
   'suite/openMetadataModule.test.js',
   'suite/metadataSearchView.test.js',
   'suite/metadataCopyCommands.test.js',
@@ -50,6 +53,9 @@ export const coreSuiteFiles: string[] = [
   'suite/metadataParser.edge.test.js',
   'suite/metadataParserCacheEpoch.test.js',
   'suite/metadataTreeLifecycle.test.js',
+  // 1C-MetadataTree: begin configuration root label coverage
+  'suite/forkConfigurationRootName.test.js',
+  // 1C-MetadataTree: end configuration root label coverage
   'suite/metadataWatcherService.test.js',
   'suite/reloadCoordinatorService.test.js',
   'suite/reloadApplicationAdapter.test.js',
@@ -364,6 +370,9 @@ export const coreSuiteFiles: string[] = [
   'suite/typeEditorProvider.test.js',
   'suite/eventSubscriptionSource.test.js',
   'suite/treeItemBuilder.test.js',
+  // 1C-MetadataTree: begin configuration support tooltip coverage
+  'suite/forkRootSupportTooltip.test.js',
+  // 1C-MetadataTree: end configuration support tooltip coverage
   'suite/commandInterfaceParser.test.js',
   'suite/commandInterfaceOperations.test.js',
   'suite/subsystemCommandInterfaceProvider.test.js',

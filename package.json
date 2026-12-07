@@ -2,7 +2,7 @@
   "name": "1c-metadata-tree",
   "displayName": "1C: Metadata Tree",
   "description": "Community Development Tools for 1C: visualize and edit 1C:Enterprise configuration metadata tree (EDT & Designer XML).",
-  "version": "0.60.3",
+  "version": "0.60.4",
   "icon": "images/icon.png",
   "publisher": "unchnm",
   "license": "MIT",
@@ -1976,6 +1976,12 @@
     "configuration": {
       "title": "CDT 41",
       "properties": {
+        "1cMetadataTree.agentBridge.enabled": {
+          "type": "boolean",
+          "default": false,
+          "scope": "window",
+          "markdownDescription": "Enable the local Agent Bridge HTTP/MCP server and creation of `.vscode/cdt-agent-bridge.json` in workspace folders. Disable if external AI/MCP access is not needed. Run **Developer: Reload Window** after changing this setting."
+        },
         "1cMetadataTree.rightsEditor.compactRightsWrite": {
           "type": "boolean",
           "default": true,
