@@ -53,6 +53,9 @@ export const coreSuiteFiles: string[] = [
   'suite/metadataParser.edge.test.js',
   'suite/metadataParserCacheEpoch.test.js',
   'suite/metadataTreeLifecycle.test.js',
+  // 1C-MetadataTree: begin configuration root label coverage
+  'suite/forkConfigurationRootName.test.js',
+  // 1C-MetadataTree: end configuration root label coverage
   'suite/metadataWatcherService.test.js',
   'suite/reloadCoordinatorService.test.js',
   'suite/reloadApplicationAdapter.test.js',
