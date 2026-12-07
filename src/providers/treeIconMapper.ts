@@ -104,10 +104,13 @@ export function getIconForType(type: MetadataType): vscode.ThemeIcon | { light: 
 
   const iconName = iconMap[type] || 'file';
   // 1C-MetadataTree: begin neutral metadata icons
-  // Keep enums (including their values) and characteristic charts neutral like other tree icons.
+  // Use the ordinary theme icon color for metadata types with colorful symbol defaults.
   const color = type === MetadataType.Enum
     || type === MetadataType.EnumValue
     || type === MetadataType.ChartOfCharacteristicTypes
+    || type === MetadataType.CommonAttribute
+    || type === MetadataType.Interface
+    || type === MetadataType.FunctionalOptionsParameter
     ? new vscode.ThemeColor('icon.foreground')
     : undefined;
   // 1C-MetadataTree: end neutral metadata icons
