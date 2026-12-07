@@ -95,3 +95,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## VS Code 1C Metadata Viewer calculation chart icon
+
+The light and dark `chartsOfCalculationType.svg` files in `resources/metadata-viewer-icons/` are copied unchanged from [VS Code 1C Metadata Viewer](https://github.com/zerobig/vscode-1c-metadata-viewer/tree/acd1c7f40ba389371a0f76f487e5c6ca6791bee9/resources). The repository's MIT license and copyright notice are included in `resources/metadata-viewer-icons/LICENSE.md`.
