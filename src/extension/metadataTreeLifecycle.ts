@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import type { MetadataTreeLifecycleRuntimeView } from './extensionFeatureContexts';
 import { MetadataParser } from '../parsers/metadataParser';
 import {
+  ConfigFormat,
   ConfigurationDiscoveryError,
   FormatDetector,
 } from '../parsers/formatDetector';
@@ -18,10 +19,6 @@ import {
   createReloadOrchestratorHandlers,
   ReloadOrchestratorHandlers,
 } from '../reload/reloadOrchestrator';
-
-// 1C-MetadataTree: begin configuration name reader
-import { readConfigurationRootName } from './configurationRootName';
-// 1C-MetadataTree: end configuration name reader
 
 function getWorkspaceRelativePath(workspaceFolderPath: string, configRootPath: string): string {
   const rel = path.relative(workspaceFolderPath, configRootPath);
@@ -209,13 +206,20 @@ export function createMetadataTreeLifecycle(state: MetadataTreeLifecycleRuntimeV
     const configPath = context.configPath;
     const storagePath = state.extensionContext?.globalStoragePath ?? '';
     const useTreeCache = options.useTreeCache !== false;
+    // 1C-MetadataTree: begin cache Designer and EDT by their own descriptor
+    const descriptorPath = context.format === ConfigFormat.EDT
+      ? path.join(configPath, 'src', 'Configuration', 'Configuration.mdo')
+      : undefined;
     let rootNode: TreeNode | null = storagePath && useTreeCache
-      ? await loadTreeFromCache(storagePath, configPath)
+      ? await loadTreeFromCache(storagePath, configPath, descriptorPath)
       : null;
+    // 1C-MetadataTree: end cache Designer and EDT by their own descriptor
     if (!rootNode) {
       rootNode = await MetadataParser.parseStructureOnly(configPath);
       if (storagePath && useTreeCache && (options.canWriteTreeCache?.() ?? true)) {
-        await saveTreeToCache(storagePath, configPath, rootNode);
+        // 1C-MetadataTree: begin save EDT cache using the same descriptor
+        await saveTreeToCache(storagePath, configPath, rootNode, undefined, descriptorPath);
+        // 1C-MetadataTree: end save EDT cache using the same descriptor
       }
     }
     rootNode = normalizeEmptyPlaceholderTree(rootNode, { configPath, format: context.format });
@@ -231,7 +235,7 @@ export function createMetadataTreeLifecycle(state: MetadataTreeLifecycleRuntimeV
       writable: false,
     });
     // 1C-MetadataTree: begin configuration root label
-    rootNode.name = await readConfigurationRootName(rootNode.filePath) ?? (relativePath && relativePath !== '.'
+    rootNode.name = rootNode.properties.configurationName ?? (relativePath && relativePath !== '.'
       ? `Configuration (~/${relativePath})`
       : 'Configuration');
     // 1C-MetadataTree: end configuration root label
