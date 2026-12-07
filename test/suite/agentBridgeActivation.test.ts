@@ -40,6 +40,30 @@ suite('activateAgentBridge', () => {
     resetVscodeTestState();
   });
 
+  test('disabled bridge does not start a server or create discovery files in any workspace folder', async () => {
+    vscodeTestState.workspaceConfig['agentBridge.enabled'] = false;
+    const ctx = makeContext();
+    const folders = [path.join(tmpDir, 'disabled-a'), path.join(tmpDir, 'disabled-b')];
+    const originalStart = AgentBridge.prototype.start;
+    let startCalled = false;
+    AgentBridge.prototype.start = async function () {
+      startCalled = true;
+      return { port: 1, token: 'test' };
+    };
+    try {
+      const bridge = await activateAgentBridge(ctx as unknown as import('vscode').ExtensionContext, folders);
+      assert.strictEqual(bridge, undefined);
+      assert.strictEqual(startCalled, false);
+      assert.strictEqual(ctx.subscriptions.length, 0);
+      assert.deepStrictEqual(vscodeTestState.warningLog, []);
+      for (const folder of folders) {
+        assert.strictEqual(fs.existsSync(path.join(folder, '.vscode')), false);
+      }
+    } finally {
+      AgentBridge.prototype.start = originalStart;
+    }
+  });
+
   // ─── Case 1: С workspaceFolder ──────────────────────────────────────────────
   test('возвращает AgentBridge и добавляет dispose в subscriptions когда workspaceFolder задан', async () => {
     const ctx = makeContext();

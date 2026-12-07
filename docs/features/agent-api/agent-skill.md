@@ -7,6 +7,17 @@
 
 ## MCP (Streamable HTTP) и discovery
 
+Чтобы отключить локальный HTTP/MCP-сервер и создание `.vscode/cdt-agent-bridge.json`, задайте в настройках пользователя или workspace:
+
+```json
+{
+  "1cMetadataTree.agentBridge.enabled": false
+}
+```
+
+После изменения выполните **Developer: Reload Window**. По умолчанию настройка включена; в multi-root workspace она действует на всё окно. Команды Agent API внутри VS Code остаются доступны. При штатной остановке старого bridge его discovery-файл удаляется; файл, оставшийся после аварийного завершения, можно удалить вручную.
+
+
 Расширение поднимает локальный MCP endpoint на случайном порту при активации. Координаты записываются
 в discovery-файл:
 
