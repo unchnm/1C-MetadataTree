@@ -1,12 +1,22 @@
 import * as vscode from 'vscode';
 import { MetadataType } from '../models/treeNode';
+// 1C-MetadataTree: begin resolve bundled metadata icons
+import * as path from 'path';
+// 1C-MetadataTree: end resolve bundled metadata icons
 
-/**
- * Returns the VS Code ThemeIcon for a given metadata type.
- */
-export function getIconForType(type: MetadataType): vscode.ThemeIcon {
-  // Map metadata types to VS Code built-in icons
-  const iconMap: Record<MetadataType, string> = {
+// 1C-MetadataTree: begin themed calculation chart icon
+/** Returns the icon for a metadata type, with light and dark assets where needed. */
+export function getIconForType(type: MetadataType): vscode.ThemeIcon | { light: vscode.Uri; dark: vscode.Uri } {
+  if (type === MetadataType.ChartOfCalculationTypes) {
+    const icons = path.resolve(__dirname, '../../resources/metadata-viewer-icons');
+    return {
+      light: vscode.Uri.file(path.join(icons, 'light', 'chartsOfCalculationType.svg')),
+      dark: vscode.Uri.file(path.join(icons, 'dark', 'chartsOfCalculationType.svg')),
+    };
+  }
+
+  const iconMap: Record<Exclude<MetadataType, MetadataType.ChartOfCalculationTypes>, string> = {
+    // 1C-MetadataTree: end themed calculation chart icon
     // Root
     [MetadataType.Configuration]: 'package',
     [MetadataType.ConfigurationPackage]: 'archive',
@@ -19,7 +29,6 @@ export function getIconForType(type: MetadataType): vscode.ThemeIcon {
     [MetadataType.DataProcessor]: 'gear',
     [MetadataType.ChartOfCharacteristicTypes]: 'symbol-class',
     [MetadataType.ChartOfAccounts]: 'symbol-numeric',
-    [MetadataType.ChartOfCalculationTypes]: 'calculator',
     [MetadataType.InformationRegister]: 'database',
     [MetadataType.AccumulationRegister]: 'archive',
     [MetadataType.AccountingRegister]: 'symbol-ruler',
