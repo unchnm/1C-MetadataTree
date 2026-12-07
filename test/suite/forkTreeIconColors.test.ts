@@ -9,8 +9,15 @@ installVscodeModuleStubForCoreTests();
 const { getIconForType } = require('../../src/providers/treeIconMapper') as typeof import('../../src/providers/treeIconMapper');
 
 suite('Metadata tree icon colors', () => {
-  test('enums and characteristic charts use the neutral theme color', () => {
-    for (const type of [MetadataType.Enum, MetadataType.EnumValue, MetadataType.ChartOfCharacteristicTypes]) {
+  test('metadata types with colorful symbol defaults use the neutral theme color', () => {
+    for (const type of [
+      MetadataType.Enum,
+      MetadataType.EnumValue,
+      MetadataType.ChartOfCharacteristicTypes,
+      MetadataType.CommonAttribute,
+      MetadataType.Interface,
+      MetadataType.FunctionalOptionsParameter,
+    ]) {
       const icon = getIconForType(type);
       assert.ok('id' in icon);
       assert.strictEqual(icon.color?.id, 'icon.foreground');
