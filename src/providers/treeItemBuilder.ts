@@ -5,7 +5,6 @@ import { getFormPaths } from '../formEditor/formPaths';
 import { CONFIGURATION_XML } from '../constants/fileNames';
 import type { ConfigurationBindingDecoration } from '../bindings/bindingDecorationTypes';
 import type {
-  ConfigurationSupportDecoration,
   ObjectSupportDecoration,
   SupportTreeDecoration,
 } from '../support/supportTreeDecorations';
@@ -203,15 +202,11 @@ export function buildTreeItem(element: TreeNode, options: TreeItemBuildOptions):
       const extDesc = prefix ? `(${purpose}, ${prefix})` : `(${purpose})`;
       descParts.push(extDesc);
     }
-    if (options.supportDecoration) {
-      descParts.push(supportDescription(options.supportDecoration));
-      if (
-        options.supportDecoration.kind === 'configuration'
-        && options.supportDecoration.syncHealth
-      ) {
-        descParts.push(`синхронизация: ${options.supportDecoration.syncHealth.state}`);
-      }
+    // 1C-MetadataTree: begin show root support and sync status only in the tooltip
+    if (options.supportDecoration?.kind === 'object') {
+      descParts.push(objectSupportDescription(options.supportDecoration));
     }
+    // 1C-MetadataTree: end show root support and sync status only in the tooltip
     if (options.repositoryDecoration?.kind === 'configuration') {
       descParts.push(`Хранилище: ${options.repositoryDecoration.state === 'connected'
         ? 'подключено'
@@ -301,12 +296,6 @@ function appendContextTokens(
   return [...new Set([...(contextValue?.split(/\s+/).filter(Boolean) ?? []), ...tokens])].join(' ');
 }
 
-function supportDescription(decoration: SupportTreeDecoration): string {
-  return decoration.kind === 'object'
-    ? objectSupportDescription(decoration)
-    : configurationSupportDescription(decoration);
-}
-
 function objectSupportDescription(decoration: ObjectSupportDecoration): string {
   if (decoration.locked) {
     return '🔒 поддержка: заблокирован';
@@ -317,17 +306,4 @@ function objectSupportDescription(decoration: ObjectSupportDecoration): string {
     removedFromSupport: 'поддержка: снят',
   };
   return labels[decoration.effectiveMode];
-}
-
-function configurationSupportDescription(
-  decoration: ConfigurationSupportDecoration
-): string {
-  const labels: Record<ConfigurationSupportDecoration['mode'], string> = {
-    locked: 'поддержка: заблокирована',
-    mixed: 'поддержка: смешанный режим',
-    editable: 'поддержка: редактирование разрешено',
-    unmanaged: 'без поддержки',
-    unknown: '⚠ поддержка: состояние неизвестно',
-  };
-  return labels[decoration.mode];
 }

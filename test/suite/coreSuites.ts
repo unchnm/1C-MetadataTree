@@ -370,6 +370,9 @@ export const coreSuiteFiles: string[] = [
   'suite/typeEditorProvider.test.js',
   'suite/eventSubscriptionSource.test.js',
   'suite/treeItemBuilder.test.js',
+  // 1C-MetadataTree: begin configuration support tooltip coverage
+  'suite/forkRootSupportTooltip.test.js',
+  // 1C-MetadataTree: end configuration support tooltip coverage
   'suite/commandInterfaceParser.test.js',
   'suite/commandInterfaceOperations.test.js',
   'suite/subsystemCommandInterfaceProvider.test.js',
