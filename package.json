@@ -1978,7 +1978,7 @@
       "properties": {
         "1cMetadataTree.agentBridge.enabled": {
           "type": "boolean",
-          "default": true,
+          "default": false,
           "scope": "window",
           "markdownDescription": "Enable the local Agent Bridge HTTP/MCP server and creation of `.vscode/cdt-agent-bridge.json` in workspace folders. Disable if external AI/MCP access is not needed. Run **Developer: Reload Window** after changing this setting."
         },
