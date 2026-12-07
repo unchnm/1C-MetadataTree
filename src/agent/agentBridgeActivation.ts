@@ -16,10 +16,13 @@ export async function activateAgentBridge(
   context: vscode.ExtensionContext,
   workspaceFolder?: string | readonly string[],
 ): Promise<AgentBridge | undefined> {
+  // 1C-MetadataTree: begin opt-in Agent Bridge
   if (!vscode.workspace.getConfiguration('1cMetadataTree').get<boolean>('agentBridge.enabled', false)) {
     Logger.info('AgentBridge: disabled by configuration');
     return undefined;
   }
+
+  // 1C-MetadataTree: end opt-in Agent Bridge
 
   const folders = typeof workspaceFolder === 'string'
     ? (workspaceFolder.trim() ? [workspaceFolder] : [])
