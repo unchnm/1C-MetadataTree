@@ -13,9 +13,14 @@ interface CacheEntry {
   fileSize?: number; // size in bytes of Configuration.xml when cache was created
   contentHash?: string; // sha256 of Configuration.xml content when cache was created (#245)
   version?: string; // Cache format version for future migrations
+  // 1C-MetadataTree: begin cache descriptor identity
+  descriptorPath?: string;
+  // 1C-MetadataTree: end cache descriptor identity
 }
 
-const CACHE_VERSION = '1.0';
+// 1C-MetadataTree: begin cache version with parsed configuration name
+const CACHE_VERSION = '1.1';
+// 1C-MetadataTree: end cache version with parsed configuration name
 
 function cacheKey(configPath: string): string {
   return crypto.createHash('sha256').update(configPath).digest('hex').slice(0, 16);
@@ -32,11 +37,14 @@ function getCacheFilePath(globalStoragePath: string, configPath: string): string
 
 /**
  * Load tree from disk cache if present and valid for this configPath.
- * Validates that Configuration.xml hasn't been modified since cache was created.
+ * Validates that the configuration descriptor hasn't been modified since cache was created.
  */
 export async function loadTreeFromCache(
   globalStoragePath: string,
-  configPath: string
+  configPath: string,
+  // 1C-MetadataTree: begin EDT descriptor support
+  descriptorPath = path.join(configPath, CONFIGURATION_XML)
+  // 1C-MetadataTree: end EDT descriptor support
 ): Promise<TreeNode | null> {
   try {
     const filePath = getCacheFilePath(globalStoragePath, configPath);
@@ -49,38 +57,43 @@ export async function loadTreeFromCache(
       return null;
     }
     
-    // Validate cache freshness by checking Configuration.xml mtime.
-    // Only Configuration.xml needs to be checked: the cache stores the structural tree
+    // 1C-MetadataTree: begin rebuild caches saved before the name was parsed
+    if (entry.version !== CACHE_VERSION || entry.descriptorPath !== descriptorPath) {
+      return null;
+    }
+    // 1C-MetadataTree: end rebuild caches saved before the name was parsed
+
+    // Validate cache freshness by checking the configuration descriptor mtime.
+    // Only the descriptor needs to be checked: the cache stores the structural tree
     // (type folders + element names only). Individual element details (attributes,
     // properties) are loaded lazily from per-element XML files and are never cached.
     // Changes to e.g. Catalog.xml don't affect the cached structure — only additions
     // or removals of root objects (reflected in Configuration.xml) require invalidation.
-    const configXmlPath = path.join(configPath, CONFIGURATION_XML);
     try {
-      const stats = await fs.promises.stat(configXmlPath);
+      const stats = await fs.promises.stat(descriptorPath);
       const currentMtime = stats.mtimeMs;
       
       if (entry.timestamp === undefined || Math.abs(currentMtime - entry.timestamp) > 0.001) {
-        Logger.info('Cache invalidated: Configuration.xml modified or timestamp mismatch since cache creation');
+        Logger.info('Cache invalidated: configuration descriptor modified or timestamp mismatch since cache creation');
         return null;
       }
       if (entry.fileSize !== undefined && entry.fileSize !== stats.size) {
-        Logger.info('Cache invalidated: Configuration.xml modified since cache creation');
+        Logger.info('Cache invalidated: configuration descriptor modified since cache creation');
         return null;
       }
       if (!entry.contentHash) {
         Logger.info('Cache invalidated: legacy cache entry without content hash (#245)');
         return null;
       }
-      const fileBytes = await fs.promises.readFile(configXmlPath);
+      const fileBytes = await fs.promises.readFile(descriptorPath);
       const currentHash = crypto.createHash('sha256').update(fileBytes).digest('hex');
       if (currentHash !== entry.contentHash) {
-        Logger.info('Cache invalidated: Configuration.xml content hash mismatch (#245)');
+        Logger.info('Cache invalidated: configuration descriptor content hash mismatch (#245)');
         return null;
       }
     } catch (err) {
-      // Configuration.xml doesn't exist or can't be accessed - invalidate cache
-      Logger.debug('Cache invalidated: Configuration.xml not accessible');
+      // The descriptor doesn't exist or can't be accessed - invalidate cache
+      Logger.debug('Cache invalidated: configuration descriptor not accessible');
       return null;
     }
 
@@ -96,7 +109,10 @@ export async function loadTreeFromCache(
 
     // MIGRATION: Normalize filePath for Configuration root nodes loaded from cache
     // Old cache may have filePath = directory or ConfigDumpInfo.xml; normalize to Configuration.xml in configDir
-    if (root.type === MetadataType.Configuration && root.filePath) {
+    // 1C-MetadataTree: begin restrict XML path migration to Designer
+    const isDesignerDescriptor = path.basename(descriptorPath) === CONFIGURATION_XML;
+    if (isDesignerDescriptor && root.type === MetadataType.Configuration && root.filePath) {
+    // 1C-MetadataTree: end restrict XML path migration to Designer
       if (!root.filePath.endsWith('.xml')) {
         root.filePath = path.join(root.filePath, CONFIGURATION_XML);
         Logger.info('Migrated Configuration root filePath to Configuration.xml');
@@ -116,13 +132,16 @@ export async function loadTreeFromCache(
 
 /**
  * Save tree to disk cache (structure-only tree is small).
- * Stores timestamp of Configuration.xml for cache validation.
+ * Stores the configuration descriptor timestamp for cache validation.
  */
 export async function saveTreeToCache(
   globalStoragePath: string,
   configPath: string,
   root: TreeNode,
-  expectedContentHash?: string
+  expectedContentHash?: string,
+  // 1C-MetadataTree: begin EDT descriptor support
+  descriptorPath = path.join(configPath, CONFIGURATION_XML)
+  // 1C-MetadataTree: end EDT descriptor support
 ): Promise<void> {
   try {
     const dir = getCacheDir(globalStoragePath);
@@ -136,14 +155,13 @@ export async function saveTreeToCache(
     let fileSize: number | undefined;
     let contentHash: string | undefined;
     try {
-      const configXmlPath = path.join(configPath, CONFIGURATION_XML);
-      const stats = await fs.promises.stat(configXmlPath);
+      const stats = await fs.promises.stat(descriptorPath);
       timestamp = stats.mtimeMs;
       fileSize = stats.size;
-      const fileBytes = await fs.promises.readFile(configXmlPath);
+      const fileBytes = await fs.promises.readFile(descriptorPath);
       contentHash = crypto.createHash('sha256').update(fileBytes).digest('hex');
       if (snapshotHash && contentHash !== snapshotHash) {
-        Logger.warn('Skipping tree cache save: Configuration.xml changed between parsing and cache publication (#245)', {
+        Logger.warn('Skipping tree cache save: configuration descriptor changed between parsing and cache publication (#245)', {
           configPath: configPath.slice(-40),
           snapshotHash,
           currentHash: contentHash,
@@ -157,7 +175,7 @@ export async function saveTreeToCache(
       }
     } catch {
       // If we can't get timestamp, cache will still work but won't validate freshness
-      Logger.debug('Could not get Configuration.xml timestamp for cache');
+      Logger.debug('Could not get configuration descriptor timestamp for cache');
       if (snapshotHash) {
         try {
           await fs.promises.unlink(filePath);
@@ -174,7 +192,10 @@ export async function saveTreeToCache(
       timestamp,
       fileSize,
       contentHash,
-      version: CACHE_VERSION
+      version: CACHE_VERSION,
+      // 1C-MetadataTree: begin cache descriptor identity
+      descriptorPath,
+      // 1C-MetadataTree: end cache descriptor identity
     };
     await fs.promises.writeFile(filePath, JSON.stringify(entry), 'utf-8');
     Logger.info('Tree saved to disk cache', { configPath: configPath.slice(-40) });

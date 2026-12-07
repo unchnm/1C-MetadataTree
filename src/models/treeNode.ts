@@ -11,6 +11,9 @@ import type { ConfigurationId } from '../services/configurationSession/types';
 export interface TreeNodeProperties {
   /** Normalized primary language used for BSL completion on this configuration root. */
   bslLanguage?: 'ru' | 'en';
+  // 1C-MetadataTree: begin name from the configuration descriptor
+  configurationName?: string;
+  // 1C-MetadataTree: end name from the configuration descriptor
   /** Synonym (human-readable name) of the metadata object. */
   synonym?: string;
   /** Comment for the metadata object. */
