@@ -6,16 +6,21 @@ import { AgentBridge } from './agentBridge';
 import { Logger } from '../utils/logger';
 
 /**
- * Создаёт и стартует AgentBridge если задана папка workspace.
+ * Создаёт и стартует AgentBridge если он включён и задана папка workspace.
  * Регистрирует dispose в context.subscriptions.
- * Fire-and-forget: не блокирует активацию, ошибки логируются + показываются через showWarningMessage.
+ * Ожидает запуска; ошибки логируются и показываются через showWarningMessage.
  *
- * @returns инстанс AgentBridge (start ещё в процессе) или undefined если workspaceFolder не задан.
+ * @returns запущенный AgentBridge или undefined, если запуск отключён, невозможен или завершился ошибкой.
  */
 export async function activateAgentBridge(
   context: vscode.ExtensionContext,
   workspaceFolder?: string | readonly string[],
 ): Promise<AgentBridge | undefined> {
+  if (!vscode.workspace.getConfiguration('1cMetadataTree').get<boolean>('agentBridge.enabled', true)) {
+    Logger.info('AgentBridge: disabled by configuration');
+    return undefined;
+  }
+
   const folders = typeof workspaceFolder === 'string'
     ? (workspaceFolder.trim() ? [workspaceFolder] : [])
     : (workspaceFolder ? [...workspaceFolder].filter((f) => f && f.trim()) : []);
