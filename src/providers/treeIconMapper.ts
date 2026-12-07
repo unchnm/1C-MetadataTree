@@ -94,5 +94,11 @@ export function getIconForType(type: MetadataType): vscode.ThemeIcon {
   };
 
   const iconName = iconMap[type] || 'file';
-  return new vscode.ThemeIcon(iconName);
+  // Keep enums (including their values) and characteristic charts neutral like other tree icons.
+  const color = type === MetadataType.Enum
+    || type === MetadataType.EnumValue
+    || type === MetadataType.ChartOfCharacteristicTypes
+    ? new vscode.ThemeColor('icon.foreground')
+    : undefined;
+  return new vscode.ThemeIcon(iconName, color);
 }
