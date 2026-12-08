@@ -1,7 +1,7 @@
 // 1C-MetadataTree: groups the document-related root metadata folders in the tree.
 import { MetadataType, type TreeNode } from '../models/treeNode';
 
-export function isDocumentTypeGroup(node: TreeNode): boolean {
+function isDocumentTypeGroup(node: TreeNode): boolean {
   return node.id === 'Documents' && node.type === MetadataType.Document;
 }
 
@@ -11,18 +11,8 @@ function isDocumentAuxiliaryTypeFolder(node: TreeNode): boolean {
 }
 
 export function getDocumentAuxiliaryFolders(node: TreeNode): TreeNode[] {
-  if (!isDocumentTypeGroup(node)) {
-    return [];
-  }
-  // The grouping and the index loader both put these folders before the documents.
-  const folders: TreeNode[] = [];
-  for (const child of node.children ?? []) {
-    if (!isDocumentAuxiliaryTypeFolder(child)) {
-      break;
-    }
-    folders.push(child);
-  }
-  return folders;
+  // The grouping and the index loader put these two folders before document objects.
+  return isDocumentTypeGroup(node) ? (node.children ?? []).slice(0, 2).filter(isDocumentAuxiliaryTypeFolder) : [];
 }
 
 export function findDocumentAuxiliaryTypeFolder(root: TreeNode, folderId: string): TreeNode | undefined {
@@ -38,21 +28,6 @@ export function isGroupedDocumentTypeFolder(node: TreeNode, root: TreeNode): boo
   return !!parent && parent.parent === root && isDocumentTypeGroup(parent) && isDocumentAuxiliaryTypeFolder(node);
 }
 
-/** Restore the type folders before normalizing, including on repeated normalization. */
-export function ungroupDocumentTypeFolders(root: TreeNode): void {
-  const children = root.children ?? [];
-  const documents = children.find(isDocumentTypeGroup);
-  if (!documents) {
-    return;
-  }
-  const folders = getDocumentAuxiliaryFolders(documents);
-  documents.children = documents.children?.filter((child) => !folders.includes(child));
-  for (const folder of folders) {
-    folder.parent = root;
-    children.push(folder);
-  }
-}
-
 export function groupDocumentTypeFolders(root: TreeNode): void {
   const children = root.children ?? [];
   const documents = children.find(isDocumentTypeGroup);
@@ -60,6 +35,9 @@ export function groupDocumentTypeFolders(root: TreeNode): void {
     return;
   }
   const folders = children.filter(isDocumentAuxiliaryTypeFolder);
+  if (folders.length === 0) {
+    return;
+  }
   for (const folder of folders) {
     folder.parent = documents;
   }

@@ -1,6 +1,6 @@
 import * as path from 'path';
 // 1C-MetadataTree: begin document type grouping
-import { groupDocumentTypeFolders, isGroupedDocumentTypeFolder, ungroupDocumentTypeFolders } from './documentTypeGrouping';
+import { findDocumentAuxiliaryTypeFolder, groupDocumentTypeFolders, isGroupedDocumentTypeFolder } from './documentTypeGrouping';
 // 1C-MetadataTree: end document type grouping
 import { TreeNode, MetadataType } from '../models/treeNode';
 import { getMetadataTypeDescriptorByType } from '../constants/metadataTypeDescriptors';
@@ -548,16 +548,15 @@ export function normalizeEmptyPlaceholderTree(rootNode: TreeNode, ctx: Normalize
     return rootNode;
   }
 
-  // 1C-MetadataTree: begin restore document folders before normalization
-  ungroupDocumentTypeFolders(rootNode);
-  // 1C-MetadataTree: end restore document folders before normalization
-
   // Insert R4/R5 placeholders directly under Configuration roots.
   ensureChildrenArray(rootNode);
 
   // Ensure all required R4 nodes exist under this configuration root.
   for (const def of R4_TOP_LEVEL_ORDER) {
-    upsertChildNode(rootNode, def, ctx);
+    // 1C-MetadataTree: begin reuse folders already under Documents
+    const groupedFolder = findDocumentAuxiliaryTypeFolder(rootNode, def.id);
+    upsertChildNode(groupedFolder?.parent ?? rootNode, def, ctx);
+    // 1C-MetadataTree: end reuse folders already under Documents
 
     // Special: if "Общие" group exists, normalize its children too.
     if (def.id === 'Common') {
@@ -585,6 +584,12 @@ export function normalizeEmptyPlaceholderTree(rootNode: TreeNode, ctx: Normalize
   // Collect all type folder nodes (R4 top-level + R5 under «Общие») whose type is in R6_OBJECT_TYPES.
   const allTypeFolderNodes: TreeNode[] = [];
   const commonNode = rootNode.children?.find((c) => c.id === 'Common');
+  // 1C-MetadataTree: begin include the grouped Sequence folder in R6 normalization
+  const sequences = findDocumentAuxiliaryTypeFolder(rootNode, 'Sequences');
+  if (sequences) {
+    allTypeFolderNodes.push(sequences);
+  }
+  // 1C-MetadataTree: end include the grouped Sequence folder in R6 normalization
   for (const searchRoot of [rootNode, commonNode]) {
     if (!searchRoot?.children) { continue; }
     for (const child of searchRoot.children) {

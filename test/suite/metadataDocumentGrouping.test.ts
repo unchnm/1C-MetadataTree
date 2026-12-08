@@ -60,6 +60,11 @@ suite('Document type grouping', () => {
         const posting = await provider.findNodeByLocation({ configRoot: configPath, objectType: 'Sequences', objectName: 'Posting' });
         assert.strictEqual(posting?.id, 'Sequences.Posting');
         assert.deepStrictEqual((await provider.getChildren(sequences)).map((node) => node.id), ['Sequences.Posting']);
+        assert.ok(posting);
+        posting.children = [];
+        normalizeEmptyPlaceholderTree(root, { configPath, format });
+        assert.strictEqual(sequences.children?.[0], posting);
+        assert.ok(posting.children?.some((child) => child.id === 'Dimensions'));
 
         provider.setSearchQuery('Posting');
         assert.deepStrictEqual((await provider.getChildren(documents)).map((node) => node.id), ['Sequences']);
