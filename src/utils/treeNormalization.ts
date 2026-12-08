@@ -1,4 +1,7 @@
 import * as path from 'path';
+// 1C-MetadataTree: begin document type grouping
+import { groupDocumentTypeFolders, isGroupedDocumentTypeFolder, ungroupDocumentTypeFolders } from './documentTypeGrouping';
+// 1C-MetadataTree: end document type grouping
 import { TreeNode, MetadataType } from '../models/treeNode';
 import { getMetadataTypeDescriptorByType } from '../constants/metadataTypeDescriptors';
 import { ConfigFormat } from '../parsers/formatDetector';
@@ -371,6 +374,12 @@ export function ensureR6PlaceholdersForInstanceNode(node: TreeNode, ctx: Normali
   if (node.parent && node.parent.type === MetadataType.Configuration) {
     return;
   }
+  // 1C-MetadataTree: begin do not add object placeholders to grouped type folders
+  const root = node.parent?.parent;
+  if (root && isGroupedDocumentTypeFolder(node, root)) {
+    return;
+  }
+  // 1C-MetadataTree: end do not add object placeholders to grouped type folders
   const allowedSet = R6_ALLOWED_SETS.get(node.type)!;
   const applicableDefs = R6_OBJECT_CHILDREN.filter((def) => allowedSet.has(def.id));
   ensureChildrenArray(node);
@@ -539,6 +548,10 @@ export function normalizeEmptyPlaceholderTree(rootNode: TreeNode, ctx: Normalize
     return rootNode;
   }
 
+  // 1C-MetadataTree: begin restore document folders before normalization
+  ungroupDocumentTypeFolders(rootNode);
+  // 1C-MetadataTree: end restore document folders before normalization
+
   // Insert R4/R5 placeholders directly under Configuration roots.
   ensureChildrenArray(rootNode);
 
@@ -596,6 +609,9 @@ export function normalizeEmptyPlaceholderTree(rootNode: TreeNode, ctx: Normalize
     }
   }
 
+  // 1C-MetadataTree: begin display auxiliary folders under Documents
+  groupDocumentTypeFolders(rootNode);
+  // 1C-MetadataTree: end display auxiliary folders under Documents
   return rootNode;
 }
 
