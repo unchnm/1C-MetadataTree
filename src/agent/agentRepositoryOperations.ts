@@ -1,4 +1,7 @@
 import * as path from 'path';
+// 1C-MetadataTree: begin document type grouping
+import { findDocumentAuxiliaryTypeFolder } from '../utils/documentTypeGrouping';
+// 1C-MetadataTree: end document type grouping
 import * as vscode from 'vscode';
 import { getMetadataTypeDescriptorByRootTag } from '../constants/metadataTypeDescriptors';
 import type { TreeNode } from '../models/treeNode';
@@ -380,7 +383,10 @@ export class AgentRepositoryOperations {
   ): Promise<TreeNode | undefined> {
     await context.tree.getChildren(context.root);
     const typeFolder = context.root.children?.find((child) => child.id === typeFolderId)
+      // 1C-MetadataTree: begin resolve grouped document folders for repository operations
+      ?? findDocumentAuxiliaryTypeFolder(context.root, typeFolderId)
       ?? await this.findCommonTypeFolder(context, typeFolderId);
+      // 1C-MetadataTree: end resolve grouped document folders for repository operations
     if (!typeFolder) { return undefined; }
     await context.tree.getChildren(typeFolder);
     const matches = (typeFolder.children ?? []).filter((node) => node.type === type && node.name === name);
