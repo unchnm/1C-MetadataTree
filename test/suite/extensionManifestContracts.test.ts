@@ -24,6 +24,9 @@ interface PackageManifest {
   readonly activationEvents: readonly string[];
   readonly capabilities?: { readonly virtualWorkspaces?: { readonly supported?: boolean } };
   readonly contributes: {
+    // 1C-MetadataTree: begin form editor priority
+    readonly customEditors: ReadonlyArray<{ readonly viewType: string; readonly priority?: string }>;
+    // 1C-MetadataTree: end form editor priority
     readonly views: { readonly explorer: unknown };
     readonly viewsWelcome: ReadonlyArray<{ readonly view: string; readonly contents: string }>;
     readonly commands: ReadonlyArray<{ readonly command: string; readonly title?: string; readonly category?: string; readonly icon?: string }>;
@@ -61,6 +64,13 @@ suite('extension manifest contracts', () => {
     const pkg = readPackageJson();
     assert.strictEqual(pkg.capabilities?.virtualWorkspaces?.supported, false);
   });
+
+  // 1C-MetadataTree: begin form editor priority
+  test('the form editor is opt-in so opening Form.xml defaults to text', () => {
+    const editor = readPackageJson().contributes.customEditors.find(({ viewType }) => viewType === '1c-form-editor');
+    assert.strictEqual(editor?.priority, 'option');
+  });
+  // 1C-MetadataTree: end form editor priority
 
   test('Explorer views are collapsed without a self-hiding context condition', () => {
     const pkg = readPackageJson();

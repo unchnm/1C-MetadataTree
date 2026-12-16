@@ -1243,6 +1243,7 @@
       {
         "viewType": "1c-form-editor",
         "displayName": "Редактор формы 1С",
+        "priority": "option",
         "selector": [
           {
             "filenamePattern": "**/Ext/Form.xml"
