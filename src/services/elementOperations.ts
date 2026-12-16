@@ -1,4 +1,7 @@
 import * as fs from 'fs';
+// 1C-MetadataTree: begin document type grouping
+import { isGroupedDocumentTypeFolder } from '../utils/documentTypeGrouping';
+// 1C-MetadataTree: end document type grouping
 import * as path from 'path';
 import { TreeNode, MetadataType } from '../models/treeNode';
 import {
@@ -131,7 +134,11 @@ export function isRootObjectCreateInTypeFolder(parentNode: TreeNode): boolean {
   if (!parent) {
     return false;
   }
-  return isAllowedTypeFolderParent(parent) && TOP_LEVEL_TYPES.has(parentNode.type);
+  // 1C-MetadataTree: begin keep grouped folders valid root creation targets
+  const isGroupedFolder = parent.parent?.type === MetadataType.Configuration
+    && isGroupedDocumentTypeFolder(parentNode, parent.parent);
+  return (isAllowedTypeFolderParent(parent) || isGroupedFolder) && TOP_LEVEL_TYPES.has(parentNode.type);
+  // 1C-MetadataTree: end keep grouped folders valid root creation targets
 }
 
 /**

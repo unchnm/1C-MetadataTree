@@ -1,4 +1,7 @@
 import * as fs from 'fs';
+// 1C-MetadataTree: begin document type grouping
+import { findDocumentAuxiliaryTypeFolder, getDocumentAuxiliaryFolders } from '../utils/documentTypeGrouping';
+// 1C-MetadataTree: end document type grouping
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { TreeNode, MetadataType } from '../models/treeNode';
@@ -1022,13 +1025,20 @@ export class MetadataTreeDataProvider implements vscode.TreeDataProvider<TreeNod
         childrenToRemove.add(child);
       }
     }
+    // 1C-MetadataTree: begin keep auxiliary folders when invalidating the document index
+    const auxiliaryFolders = getDocumentAuxiliaryFolders(el);
+    const staleAuxiliaryFolders = element === el ? auxiliaryFolders : getDocumentAuxiliaryFolders(element);
+    for (const folder of [...auxiliaryFolders, ...staleAuxiliaryFolders]) {
+      childrenToRemove.delete(folder);
+    }
     for (const child of childrenToRemove) {
       this.cache.removeNode(child);
     }
-    el.children = [];
+    el.children = auxiliaryFolders;
     if (element !== el) {
-      element.children = [];
+      element.children = staleAuxiliaryFolders;
     }
+    // 1C-MetadataTree: end keep auxiliary folders when invalidating the document index
     delete (el.properties as Record<string, unknown>)._indexLoaded;
     if (R6_LAZY_SECTION_IDS.has(el.id) || el.type === MetadataType.Subsystem) {
       (el.properties as Record<string, unknown>)._lazy = true;
@@ -1053,7 +1063,10 @@ export class MetadataTreeDataProvider implements vscode.TreeDataProvider<TreeNod
       return direct;
     }
     const commonGroup = configRoot.children?.find((c) => c.id === 'Common');
-    return commonGroup?.children?.find((c) => c.id === folderId);
+    // 1C-MetadataTree: begin find nested type folders for navigation and search
+    return commonGroup?.children?.find((c) => c.id === folderId)
+      ?? findDocumentAuxiliaryTypeFolder(configRoot, folderId);
+    // 1C-MetadataTree: end find nested type folders for navigation and search
   }
 
   private getConfigRootIdentity(root: TreeNode | null): string {

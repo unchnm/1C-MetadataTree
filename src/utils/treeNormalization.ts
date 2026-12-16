@@ -1,4 +1,7 @@
 import * as path from 'path';
+// 1C-MetadataTree: begin document type grouping
+import { findDocumentAuxiliaryTypeFolder, groupDocumentTypeFolders, isGroupedDocumentTypeFolder } from './documentTypeGrouping';
+// 1C-MetadataTree: end document type grouping
 import { TreeNode, MetadataType } from '../models/treeNode';
 import { getMetadataTypeDescriptorByType } from '../constants/metadataTypeDescriptors';
 import { ConfigFormat } from '../parsers/formatDetector';
@@ -371,6 +374,12 @@ export function ensureR6PlaceholdersForInstanceNode(node: TreeNode, ctx: Normali
   if (node.parent && node.parent.type === MetadataType.Configuration) {
     return;
   }
+  // 1C-MetadataTree: begin do not add object placeholders to grouped type folders
+  const root = node.parent?.parent;
+  if (root && isGroupedDocumentTypeFolder(node, root)) {
+    return;
+  }
+  // 1C-MetadataTree: end do not add object placeholders to grouped type folders
   const allowedSet = R6_ALLOWED_SETS.get(node.type)!;
   const applicableDefs = R6_OBJECT_CHILDREN.filter((def) => allowedSet.has(def.id));
   ensureChildrenArray(node);
@@ -544,7 +553,10 @@ export function normalizeEmptyPlaceholderTree(rootNode: TreeNode, ctx: Normalize
 
   // Ensure all required R4 nodes exist under this configuration root.
   for (const def of R4_TOP_LEVEL_ORDER) {
-    upsertChildNode(rootNode, def, ctx);
+    // 1C-MetadataTree: begin reuse folders already under Documents
+    const groupedFolder = findDocumentAuxiliaryTypeFolder(rootNode, def.id);
+    upsertChildNode(groupedFolder?.parent ?? rootNode, def, ctx);
+    // 1C-MetadataTree: end reuse folders already under Documents
 
     // Special: if "Общие" group exists, normalize its children too.
     if (def.id === 'Common') {
@@ -572,6 +584,12 @@ export function normalizeEmptyPlaceholderTree(rootNode: TreeNode, ctx: Normalize
   // Collect all type folder nodes (R4 top-level + R5 under «Общие») whose type is in R6_OBJECT_TYPES.
   const allTypeFolderNodes: TreeNode[] = [];
   const commonNode = rootNode.children?.find((c) => c.id === 'Common');
+  // 1C-MetadataTree: begin include the grouped Sequence folder in R6 normalization
+  const sequences = findDocumentAuxiliaryTypeFolder(rootNode, 'Sequences');
+  if (sequences) {
+    allTypeFolderNodes.push(sequences);
+  }
+  // 1C-MetadataTree: end include the grouped Sequence folder in R6 normalization
   for (const searchRoot of [rootNode, commonNode]) {
     if (!searchRoot?.children) { continue; }
     for (const child of searchRoot.children) {
@@ -596,6 +614,9 @@ export function normalizeEmptyPlaceholderTree(rootNode: TreeNode, ctx: Normalize
     }
   }
 
+  // 1C-MetadataTree: begin display auxiliary folders under Documents
+  groupDocumentTypeFolders(rootNode);
+  // 1C-MetadataTree: end display auxiliary folders under Documents
   return rootNode;
 }
 

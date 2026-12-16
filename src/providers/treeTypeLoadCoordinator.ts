@@ -1,4 +1,7 @@
 import { isDeepStrictEqual } from 'util';
+// 1C-MetadataTree: begin document type grouping
+import { getDocumentAuxiliaryFolders } from '../utils/documentTypeGrouping';
+// 1C-MetadataTree: end document type grouping
 import type { TreeLoadContext } from '../types/treeLoadContext';
 import {
   TreeLoadError,
@@ -9,7 +12,7 @@ import { MetadataType, type TreeNode, type TreeNodeProperties } from '../models/
 import { ensureR6PlaceholdersForInstanceNode } from '../utils/treeNormalization';
 import { configurationPathKey } from '../utils/configurationPathIdentity';
 import { TreeCacheService } from './treeCacheService';
-import { isTypeIndexFolder } from './typeFolderSelector';
+import { isTypeIndexFolder, isTypeIndexLoaded } from './typeFolderSelector';
 
 type RootStatus = 'active' | 'suspended' | 'retired';
 
@@ -367,12 +370,11 @@ export class TreeTypeLoadCoordinator {
       });
     }
 
-    if ((typeFolder.properties as Record<string, unknown> | undefined)?._indexLoaded === true) {
+    // 1C-MetadataTree: begin load documents even when auxiliary folders are already visible
+    if (isTypeIndexLoaded(typeFolder)) {
       return Promise.resolve({ status: 'loaded', children: typeFolder.children ?? [] });
     }
-    if ((typeFolder.children?.length ?? 0) > 0) {
-      return Promise.resolve({ status: 'loaded', children: typeFolder.children ?? [] });
-    }
+    // 1C-MetadataTree: end load documents even when auxiliary folders are already visible
 
     const state = this.getNodeState(typeFolder);
     if (state.inFlight) {
@@ -499,7 +501,10 @@ export class TreeTypeLoadCoordinator {
           format: record.context.format,
         });
       }
-      typeFolder.children = children;
+      // 1C-MetadataTree: begin preserve auxiliary folders when loading documents
+      const publishedChildren = [...getDocumentAuxiliaryFolders(typeFolder), ...children];
+      typeFolder.children = publishedChildren;
+      // 1C-MetadataTree: end preserve auxiliary folders when loading documents
       if (!typeFolder.properties) {
         typeFolder.properties = {};
       }
@@ -508,7 +513,9 @@ export class TreeTypeLoadCoordinator {
         this.cache.buildCache(child);
       }
       this.onPublished(typeFolder);
-      return { status: 'loaded', children };
+      // 1C-MetadataTree: begin return the visible document children
+      return { status: 'loaded', children: publishedChildren };
+      // 1C-MetadataTree: end return the visible document children
     } catch (cause) {
       if (this.disposed) {
         return {

@@ -50,7 +50,7 @@ suite('treeNormalization Test Suite', () => {
 
     const catalogs = normalized.children!.find((c) => c.id === 'Catalogs');
     const documents = normalized.children!.find((c) => c.id === 'Documents');
-    const sequences = normalized.children!.find((c) => c.id === 'Sequences');
+    const sequences = documents?.children?.find((c) => c.id === 'Sequences');
 
     assert.ok(catalogs, 'Catalogs placeholder must exist');
     assert.ok(documents, 'Documents placeholder must exist');
@@ -60,7 +60,7 @@ suite('treeNormalization Test Suite', () => {
     assert.strictEqual(documents!.type, MetadataType.Document);
     assert.strictEqual(sequences!.type, MetadataType.Sequence);
     assert.deepStrictEqual(catalogs!.children, []);
-    assert.deepStrictEqual(documents!.children, []);
+    assert.deepStrictEqual(documents!.children?.map((node) => node.id), ['DocumentNumerators', 'Sequences']);
     assert.strictEqual((catalogs!.properties as any).type, 'Catalogs');
     assert.strictEqual((documents!.properties as any).type, 'Documents');
 
@@ -113,8 +113,6 @@ suite('treeNormalization Test Suite', () => {
       'Documents',
       'ExchangePlans',
       'DocumentJournals',
-      'DocumentNumerators',
-      'Sequences',
       'Enums',
       'Reports',
       'DataProcessors',
